@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting California 2030</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: civic, clear, a public-service briefing with a point of view
+   IDEA: the page behaves like a census mailer: questionnaire-blue fields, numbered questions, a return envelope
+   PICTURE: a dot map of every California tract, painted by self-response, priority tracts in poppy orange
+   COLOUR and TYPE: census ink blue dominant, pale form-blue support, poppy accent for risk, Public Sans (the US government face)
+   LAYOUT: full-width blue title band with map, then question-numbered story sections, figures beside short text */
+:root{color-scheme:light;
+--bg:#ffffff;--ink:#111a33;--mute:#4a5677;
+--blue:#1f3f8f;--band:#1f3f8f;--pale:#f5f8fd;--line:#dbe3f2;
+--poppy:#e8702a;--poppyink:#b4501a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:600}
+p{max-width:68ch;margin:0 0 1em}
+.mute{color:var(--mute)}.small{font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--pale);outline:none}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(max-width:900px){nav{position:static}}
+.hero{background:var(--band);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#d9e2fb}
+.kick{display:inline-flex;gap:10px;align-items:center;font-weight:600;font-size:15px;color:#fff;margin-bottom:18px}
+.kick b{background:var(--poppy);color:#fff;border-radius:4px;padding:2px 8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.stat{border-top:2px solid rgba(255,255,255,.35);padding-top:8px}
+.stat strong{display:block;font-size:clamp(26px,3vw,34px);font-weight:800;line-height:1.1;white-space:nowrap}
+.stat span{font-size:14px;color:#c6d3f6}
+.stat.hot strong{color:#ffb27f}
+.mapbox{background:#fff;border-radius:14px;padding:14px;box-shadow:0 18px 40px rgba(0,0,20,.35)}
+.fig{position:relative;min-height:340px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.map{aspect-ratio:5/6;min-height:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+button,.btn{font:600 15px "Public Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--pale);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:focus-visible,.btn:focus-within{outline:3px solid var(--poppy);outline-offset:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute);margin-top:8px}
+.ramp{width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,#f1d9c8,#c9d6f0,#1f3f8f)}
+.yes{color:#6b2fa0;font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--poppy);vertical-align:-1px;margin-right:5px}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:15px;padding:20px;border:2px dashed var(--line);border-radius:10px}
+.q{display:flex;gap:14px;align-items:baseline;margin-bottom:8px}
+.q i{font-style:normal;flex:none;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.alt{background:var(--pale)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.flow div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}
+.flow div:last-child{border-color:var(--poppy)}
+.flow b{display:block;font-size:15px}.flow span{font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:22px;background:var(--pale);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--blue)}
+.bar.hot .t i{background:var(--poppy)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.callout{border-left:4px solid var(--poppy);padding:4px 0 4px 16px;margin:18px 0;font-size:19px;font-weight:600;max-width:60ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{color:var(--blue)}
+.loader{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.btn{display:inline-flex;align-items:center;position:relative}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;margin-top:12px}
+.drop.on{border-color:var(--poppy)}
+.tour{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,48px)}
+.tour .stick{position:sticky;top:76px;height:min(80vh,720px);align-self:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column}
+.tour .stick .fig{flex:1;min-height:0}
+.tour .where{font-weight:800;font-size:19px;margin:0 0 6px}
+.step{min-height:72vh;display:flex;align-items:center}
+.step .card{transition:border-color .3s,box-shadow .3s}
+.step.on .card{border-color:var(--poppy);box-shadow:0 8px 24px rgba(0,0,40,.08)}
+.step .num{font-weight:800;font-size:28px;line-height:1.1;color:var(--blue);margin:6px 0}
+@media(max-width:820px){.tour{grid-template-columns:minmax(0,1fr)}.tour .stick{top:0;height:52vh;z-index:3}.step{min-height:100vh;align-items:flex-end;padding-bottom:6vh}}
+.byline{font-size:20px;font-weight:600;color:#fff!important;margin-top:22px}
+.keys{color:#aebde8!important}
+.fact{background:#fff;color:#111a33;border-radius:14px;padding:clamp(20px,3vw,36px);box-shadow:0 18px 40px rgba(0,0,20,.35)}
+.fact strong{display:block;font-size:clamp(72px,11vw,128px);line-height:1;font-weight:800;color:var(--poppy)}
+.fact p{color:#111a33!important;font-size:19px;max-width:30ch}
+.fact2{border-top:1px solid #cdd7ee;padding-top:14px;margin-top:8px}
+.fact2 b{display:block;font-size:34px;font-weight:800;color:#1f3f8f}
+.fact2 span{font-size:15px;color:#4a5677}
+.fact .src{color:#4a5677!important;margin:12px 0 0;font-size:13px}
+.tl{list-style:none;padding:0;margin:24px 0;display:grid;gap:0;border-left:3px solid var(--line);margin-left:8px}
+.tl li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:18px;padding:14px 0 14px 22px;position:relative}
+.tl li::before{content:"";position:absolute;left:-9px;top:22px;width:15px;height:15px;border-radius:50%;background:var(--blue);border:3px solid var(--pale)}
+.tl li.hot::before{background:var(--poppy)}
+.tl time{font-weight:800;color:var(--blue);padding-top:2px;white-space:nowrap}
+.tl li.hot time{color:var(--poppyink)}
+.tl h3{margin:0 0 4px}.tl p{margin:0 0 4px;font-size:16px}.tl a{font-size:14px;color:var(--mute)}
+.hero .wrap.results-intro{display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr);gap:24px;align-items:end}
+.results-intro h2{font-size:clamp(40px,6vw,64px);margin:0}
+.results-intro .stats{margin:0}
+.refs{padding-left:18px;font-size:15px}.refs li{margin-bottom:8px;max-width:90ch}.refs a{color:var(--ink)}
+@media(max-width:820px){.results-intro{grid-template-columns:minmax(0,1fr)}.tl li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.tabs{display:inline-flex;gap:4px;margin-right:14px;flex:none}
+.tab{font-weight:800!important;border:1px solid var(--line)}
+.tab[aria-selected=true]{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)}
+.slinks{display:contents}
+body.xmode .slinks{display:none}
+.xgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+.xside h3{margin:14px 0 8px}.xside .seg button{min-height:38px;padding:0 12px;font-size:14px}
+.lbl{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+select{font:16px "Public Sans",sans-serif;min-height:44px;width:100%;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.xinfo{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:14px;min-height:150px}
+.xinfo h4{margin:0 0 6px;font-size:17px}.xinfo dl{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:0;font-size:15px}.xinfo dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.xmapwrap{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.xmap{height:min(76vh,760px);min-height:420px;cursor:grab;touch-action:none}.xmap.drag{cursor:grabbing}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}.zoom button{min-height:40px;min-width:44px;padding:0 10px;background:var(--bg)}
+.filters{display:flex;gap:10px;align-items:center;margin-bottom:8px}.filters .lbl{margin:0}.filters select{width:auto}
+#xtable th{cursor:pointer;user-select:none}#xtable tbody tr{cursor:pointer}#xtable tbody tr:hover{background:var(--pale)}
+@media(max-width:820px){.xgrid{grid-template-columns:minmax(0,1fr)}.xmap{height:60vh}}
+.pvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 4px}
+.pvs>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.pvs h3{color:var(--blue);margin-bottom:6px}.pvs p{font-size:15px;margin:0}
+.pvs .ex{border-color:var(--poppy)}
+@media(max-width:820px){.pvs{grid-template-columns:minmax(0,1fr)}}
+.kicker{font-weight:800;font-size:15px;color:var(--poppyink);margin:0 0 6px}
+.lim{padding-left:20px;font-size:18px;display:grid;gap:6px}
+.cstages{display:flex;gap:8px;margin:14px 0 6px;padding-bottom:4px}
+.cstages a{flex:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600}
+.cstages a:hover{background:var(--pale)}
+.cstage{margin:34px 0 6px;font-size:24px}
+.cell{border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden}
+.chead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 16px;background:var(--pale);border-bottom:1px solid var(--line)}
+.chead h3{margin:0;font-size:17px}.chead p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.chead .cn{color:var(--poppyink);font-weight:800;margin-right:6px}
+.chead button{min-height:36px;padding:0 12px;font-size:14px;flex:none}
+pre.py{margin:0;padding:14px 16px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fbfcfe;color:#1d2540;overflow-x:auto;tab-size:4}
+.py .k{color:#7a2fa0;font-weight:600}.py .s{color:#a3411a}.py .c{color:#6a7590;font-style:italic}.py .n{color:#1f6f5c}.py .f{color:#1f3f8f}
+footer{border-top:1px solid var(--line)}
+@media(max-width:820px){.hero .wrap,.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar{grid-template-columns:7em minmax(0,1fr) 3.8em;font-size:14px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav aria-label="Sections"><div class="wrap">
+ <span class="tabs" role="tablist"><a href="#top" id="tabStory" class="tab" role="tab">Story</a><a href="#explore" id="tabExplore" class="tab" role="tab">Explore</a><a href="#code" id="tabCode" class="tab" role="tab">Code</a></span><span class="slinks">
+ <a href="#why">Why it matters</a><a href="#news">In the news</a><a href="#questions">Questions</a><a href="#data">Data</a><a href="#methods">Methods</a>
+ <a href="#results">Results</a><a href="#finding1">Finding 1</a><a href="#finding2">Finding 2</a><a href="#outlook">Finding 3</a><a href="#tour">Region tour</a>
+ <a href="#outreach">What to do</a><a href="#limits">Limits</a><a href="#sources">Sources</a><a href="#load">Load results</a></span>
+</div></nav>
+
+<div id="story">
+<header class="band hero" id="top">
+ <div class="wrap">
+  <div>
+   <div class="kick"><b>2030</b> Census self-response risk, California</div>
+   <h1>Where California's next census count is most at risk</h1>
+   <p>Which neighborhoods are most likely to go uncounted in 2030, so outreach can start there first.</p>
+   <p class="byline">Carenna Thompson</p>
+   <p class="small keys">Presenting? Press → and ← to move between sections.</p>
+  </div>
+  <div class="fact">
+   <strong>28%</strong>
+   <p>of Californians were born in another country, the highest share of any state.</p>
+   <div class="fact2"><b>10.9 million</b><span>immigrants live in California</span></div>
+   <p class="small src">Public Policy Institute of California, 2024 data</p>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="why"><div class="wrap two">
+ <div>
+  <h2>Households that don't respond are at risk of being missed</h2>
+  <p>Self-response is the most accurate way to count a household. Everyone else gets door knocks or proxy answers, and undercounts shift seats, district lines and federal funding.</p>
+  <div class="flow">
+   <div><b>Self-response</b><span>Most accurate, lowest cost</span></div>
+   <div><b>Nonresponse Followup</b><span>Door knocks, proxy answers</span></div>
+   <div><b>Undercount risk</b><span>Seats, maps and dollars</span></div>
+  </div>
+ </div>
+ <div>
+  <h3>Why immigrant communities</h3>
+  <p>Language barriers, mixed-status households, distrust and renting all lower response. California has more immigrants than any other state.</p>
+ </div>
+</div></section>
+
+<section class="band alt" id="news"><div class="wrap">
+ <h2>The citizenship question is back in the news</h2>
+ <p>The rule is still a proposal, but the debate alone can make immigrant households less likely to respond.</p>
+ <ol class="tl">
+  <li><time>2019</time><div><h3>A citizenship question for 2020 is blocked</h3><a href="https://www.pbs.org/newshour/politics/census-bureau-plans-to-use-survey-with-a-citizenship-question-in-its-test-for-2030-alarming-experts">AP via PBS NewsHour</a></div></li>
+  <li><time>Mar 2025</time><div><h3>Study finds the question lowers response and causes people to be left off forms</h3><a href="https://www.npr.org/2025/03/25/nx-s1-5338905/census-citizenship-question-trump">NPR</a></div></li>
+  <li><time>Aug 2025</time><div><h3>President orders a census that leaves out undocumented immigrants</h3><a href="https://www.fox35orlando.com/news/trump-administration-citizenship-question-census">FOX 35 Orlando</a></div></li>
+  <li><time>Feb 2026</time><div><h3>The 2030 practice test uses a form that asks about citizenship</h3><p>The first time in 75 years a census form has asked.</p><a href="https://www.npr.org/2026/02/05/nx-s1-5584085/census-citizenship-question">NPR</a></div></li>
+  <li class="hot"><time>Sep 10, 2026</time><div><h3>Proposed rule would leave noncitizens without green cards out of the 2030 count</h3><p>It also raises whether a legal-status question would be added.</p><a href="https://www.bostonglobe.com/2026/09/10/nation/trumps-census-overhaul-would-exclude-some-immigrants-remove-questions-race/">Boston Globe</a> · <a href="https://www.nlc.org/article/2026/09/28/a-new-census-rule-could-reshape-how-your-community-is-counted-heres-what-to-know/">National League of Cities</a></div></li>
+  <li><time>Nov 2, 2026</time><div><h3>Public comments close</h3><a href="https://www.naco.org/resource/2030-decennial-census-proposed-rule-county-advocacy-hub">NACo</a></div></li>
+ </ol>
+ <p class="callout">Census Bureau research estimates a citizenship question cuts self-response 8 points more in households that may include noncitizens. This project's 2030 scenario uses that number.</p>
+</div></section>
+
+<section class="band" id="questions"><div class="wrap">
+ <h2>Three questions</h2>
+ <div class="q"><i>1</i><p>How does 2020 self-response vary with foreign-born share across California tracts?</p></div>
+ <div class="q"><i>2</i><p>Does that hold once language, renting, broadband, crowding and income are controlled for?</p></div>
+ <div class="q"><i>3</i><p>Which tracts are projected to fall below a low-response line in 2030?</p></div>
+</div></section>
+
+<section class="band alt" id="data"><div class="wrap">
+ <h2>Data, pulled from the Census Data API</h2>
+ <div class="cards">
+  <div class="card"><h3>2020 self-response rates</h3><p class="small">Every California tract</p></div>
+  <div class="card"><h3>American Community Survey</h3><p class="small">Foreign-born and noncitizen share, limited English, renters, crowding, broadband, income</p></div>
+  <div class="card"><h3>Census Planning Database</h3><p class="small">Low Response Score, as a benchmark</p></div>
+  <div class="card"><h3>Tract boundaries</h3><p class="small">TIGER/Line shapefiles</p></div>
+ </div>
+ <p class="small mute" style="margin-top:16px">Everything uses 2020 tract lines. The model trains on ACS <span data-k="meta.train_acs">2016-2020</span>, and the 2030 projection uses the trend to ACS <span data-k="meta.latest_acs">2020-2024</span>.</p>
+</div></section>
+
+<section class="band" id="methods"><div class="wrap">
+ <h2>Methods</h2>
+ <div class="two">
+  <div>
+   <p><b>Explore.</b> Compare 2020 response across foreign-born fifths.</p>
+   <p><b>Model.</b> Linear regression with and without controls, then a linear regression and a random forest compared on a 70/30 split and 5-fold cross-validation.</p>
+   <p><b>Project.</b> Carry each tract's conditions forward to 2030 and predict with the <span data-k="meta.best_model">best</span> model.</p>
+  </div>
+  <div>
+   <p><b>The low-response line.</b> There is no official cutoff, so the line is the bottom fifth of 2020 tracts (<span data-k="threshold">–</span>). It is a policy choice. A stricter or looser line changes how many tracts are flagged, not which ones rank highest.</p>
+   <p><b>Immigrant-community priority.</b> Priority tracts that are also in the top foreign-born fifth (<span data-k="fb_cutoff">–</span> or more). Shown alongside the main list, not instead of it.</p>
+   <p><b>Citizenship-question scenario.</b> The 2030 prediction minus <span data-k="meta.penalty_pp">8</span> points times the noncitizen share. A what-if, not a forecast.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band hero" id="results"><div class="wrap results-intro">
+ <h2>Results</h2>
+ <div class="stats">
+  <div class="stat"><strong data-k="n_tracts">–</strong><span>tracts modeled</span></div>
+  <div class="stat"><strong data-k="state_mean_2020">–</strong><span>average 2020 self-response</span></div>
+  <div class="stat hot"><strong data-k="n_priority">–</strong><span>tracts projected below the line in 2030</span></div>
+ </div>
+</div></section>
+
+<section class="band" id="finding1"><div class="wrap two">
+ <div>
+  <p class="kicker">Finding 1</p>
+  <h2 id="f1title">Response falls as the foreign-born share rises</h2>
+  <p data-t="f1">Load results to see the numbers.</p>
+  <h3 style="margin-top:20px">Average 2020 self-response by foreign-born fifth</h3>
+  <div class="bars" id="quint"></div>
+ </div>
+ <div>
+  <h3>Self-response against foreign-born share, every tract</h3>
+  <div class="seg" role="group" aria-label="Scatterplot year">
+   <button id="s20" aria-pressed="true">2020 actual</button>
+   <button id="s30" aria-pressed="false">2030 projected</button>
+  </div>
+  <div class="fig" style="min-height:380px"><canvas id="scatter"></canvas><div class="empty" data-empty>Scatterplot appears after loading results</div></div>
+  <p class="small mute" id="scap">Each dot is a tract. The dark line connects the five group averages.</p>
+ </div>
+</div></section>
+
+<section class="band alt" id="finding2"><div class="wrap">
+ <p class="kicker">Finding 2</p>
+ <h2>What foreign-born share is standing in for</h2>
+ <p data-t="f2">Load results to see the regression comparison.</p>
+ <p class="callout" data-t="f2call"></p>
+ <div class="two">
+  <div>
+   <h3>Which conditions drive the predictions</h3>
+   
+   <div class="bars" id="imp"></div>
+  </div>
+  <div>
+   <h3>How well the models predict 2020</h3>
+   <div class="scroll"><table class="stack" id="models"><thead><tr><th>Model</th><th class="n">Training R²</th><th class="n">Test R²</th><th class="n">5-fold CV R²</th></tr></thead><tbody></tbody></table></div>
+   <p class="small mute" data-t="lrs"></p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="outlook"><div class="wrap">
+ <p class="kicker">Finding 3</p>
+ <h2 data-t="f3title">The 2030 priority list</h2>
+ <p data-t="f3">Load results to see the 2030 projection.</p>
+ <div class="pvs">
+  <div><h3>2030 projected</h3><p>The best estimate if current trends continue.</p></div>
+  <div><h3>2030 scenario</h3><p>What if a citizenship question lowers response? Projected minus <span data-k="meta.penalty_pp">8</span> points times the noncitizen share.</p></div>
+  <div class="ex"><h3>Example</h3><p>Projected 65%, 30% noncitizen. 65 − (8 × 0.30) = <b>62.6%</b>.</p></div>
+ </div>
+ <p class="callout">Projected is the best estimate. The scenario shows how much worse it could get if the citizenship debate keeps noncitizen households from responding.</p>
+ <div class="two">
+  <div class="mapbox">
+   <div class="seg" role="group" aria-label="Map layer">
+    <button id="m20" aria-pressed="false">2020 actual</button>
+    <button id="m30" aria-pressed="true">2030 projected</button>
+    <button id="msc" aria-pressed="false">2030 scenario</button>
+    <button id="mim" aria-pressed="false">Immigrant-community priority</button>
+   </div>
+   <div class="fig map"><canvas id="map"></canvas><div class="empty" data-empty>Load results.json (bottom of page) to draw the tract map</div></div>
+   <div class="legend"><span>Low self-response</span><span class="ramp"></span><span>High self-response</span><span><span class="dot"></span>Priority, below <b data-k="threshold">–</b> (bottom fifth of 2020 tracts)</span><span><span class="dot" style="background:#6b2fa0"></span>Immigrant-community priority, also <b data-k="fb_cutoff">–</b>+ foreign-born (top fifth)</span></div>
+  </div>
+  <div>
+   <h3>Counties with the most priority tracts</h3>
+   <div class="scroll"><table class="stack" id="counties"><thead><tr><th>County</th><th class="n">Priority</th><th class="n">Immigrant-community</th><th class="n">Scenario</th></tr></thead><tbody></tbody></table></div>
+   
+  </div>
+ </div>
+ <h3 style="margin-top:28px">Lowest projected tracts</h3>
+ <div class="scroll" style="max-height:440px;overflow-y:auto"><table class="stack" id="prio"><thead><tr><th>Census tract</th><th>County</th><th class="n">Foreign-born</th><th class="n">2030 projected</th><th class="n">Scenario</th><th>Immigrant</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="tour"><div class="wrap">
+ <h2>A closer look, region by region</h2>
+ 
+ <div class="tour">
+  <div class="stick">
+   <p class="where" id="twhere">California</p>
+   <div class="fig"><canvas id="tmap"></canvas><div class="empty" data-empty>Load results.json to start the tour</div></div>
+   <div class="legend"><span>Low self-response</span><span class="ramp"></span><span>High</span><span><span class="dot"></span>Priority</span><span><span class="dot" style="background:#6b2fa0"></span>Immigrant-community priority</span></div>
+  </div>
+  <div id="steps"></div>
+ </div>
+</div></section>
+
+<section class="band" id="outreach"><div class="wrap">
+ <h2>Where outreach should start</h2>
+ <div class="cards">
+  <div class="card"><h3>Trusted messengers first</h3><p class="small">Fund local organizations in priority tracts early.</p></div>
+  <div class="card"><h3>In-language help</h3><p class="small">On the ground, not just online.</p></div>
+  <div class="card"><h3>Confidentiality, said plainly</h3><p class="small">Explain Title 13 protections often.</p></div>
+  <div class="card"><h3>Close the broadband gap</h3><p class="small">Phone, paper and staffed help sites.</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="limits"><div class="wrap">
+ <h2>Limits</h2>
+ <ul class="lim">
+  <li>Shows where response is likely low, not why.</li>
+  <li>Straight-line trends, and 2020 was a pandemic year.</li>
+  <li>The priority line is a choice. Moving it changes the count, not the ranking.</li>
+  <li>Small tracts have wide margins of error. The proposed rule may change.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap">
+ <h2>Sources</h2>
+ <ul class="refs">
+  <li>U.S. Census Bureau, 2020 Decennial Census self-response rates, ACS 5-year estimates, 2020 Planning Database and TIGER/Line tract boundaries, via the Census Data API.</li>
+  <li>Proposed rule, September 10, 2026. <a href="https://www.naco.org/resource/2030-decennial-census-proposed-rule-county-advocacy-hub">NACo County Advocacy Hub</a>, <a href="https://www.nlc.org/article/2026/09/28/a-new-census-rule-could-reshape-how-your-community-is-counted-heres-what-to-know/">National League of Cities</a>, <a href="https://www.everycrsreport.com/reports/IN12741.html">Congressional Research Service IN12741</a>, <a href="https://www.bostonglobe.com/2026/09/10/nation/trumps-census-overhaul-would-exclude-some-immigrants-remove-questions-race/">Boston Globe</a>.</li>
+  <li>2026 census test. <a href="https://www.npr.org/2026/02/05/nx-s1-5584085/census-citizenship-question">NPR, Feb 5, 2026</a>, <a href="https://www.pbs.org/newshour/politics/census-bureau-plans-to-use-survey-with-a-citizenship-question-in-its-test-for-2030-alarming-experts">AP via PBS NewsHour, Feb 6, 2026</a>.</li>
+  <li>Brown, J. D. and Heggeness, M. L. Citizenship question effects on household survey response. <i>Journal of Policy Analysis and Management</i>, 2025. <a href="https://www.npr.org/2025/03/25/nx-s1-5338905/census-citizenship-question-trump">NPR coverage</a>.</li>
+  <li>Brown, J. D. et al. Predicting the effect of adding a citizenship question to the 2020 Census. <i>Demography</i>, 2019. <a href="https://link.springer.com/article/10.1007/s13524-019-00803-4">Article</a>.</li>
+  <li>Public Policy Institute of California, <a href="https://www.ppic.org/publication/immigrants-in-california/">Immigrants in California</a>.</li>
+ </ul>
+</div></section>
+
+
+</div>
+
+<div id="explore" hidden>
+<section class="band xp"><div class="wrap">
+ <h2>Explore the data</h2>
+ <p class="mute">Drag, zoom and hover. Click a tract to outline its county.</p>
+ <div class="xgrid">
+  <aside class="xside">
+   <h3>Show</h3>
+   <div class="seg" role="group" aria-label="Explore map layer">
+    <button data-x="m20" aria-pressed="false">2020 actual</button>
+    <button data-x="m30" aria-pressed="true">2030 projected</button>
+    <button data-x="msc" aria-pressed="false">2030 scenario</button>
+    <button data-x="mim" aria-pressed="false">Immigrant-community priority</button>
+   </div>
+   <p class="small mute" style="margin:8px 0 0"><b>Projected</b> is the best estimate. <b>Scenario</b> adds a citizenship-question drop.</p>
+   <h3>Go to</h3>
+   <div class="seg" id="xreg" role="group" aria-label="Regions"></div>
+   <label class="lbl" for="xcounty">County</label>
+   <select id="xcounty"><option value="">All counties</option></select>
+   <div class="legend"><span>Low self-response</span><span class="ramp"></span><span>High</span><span><span class="dot"></span>Priority (below <b data-k="threshold">–</b>)</span><span><span class="dot" style="background:#6b2fa0"></span>Immigrant-community priority</span></div>
+   <div class="xinfo" id="xinfo"><p class="mute small">Hover over a tract to see its numbers.</p></div>
+  </aside>
+  <div class="xmapwrap">
+   <div class="fig xmap"><canvas id="xmap"></canvas><div class="empty" data-empty>Load results.json (bottom of page) to explore</div></div>
+   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset">Reset</button></div>
+  </div>
+ </div>
+</div></section>
+<section class="band"><div class="wrap two">
+ <div>
+  <h3>Self-response against foreign-born share</h3>
+  <div class="seg" role="group" aria-label="Explore scatter year"><button data-xs="s20" aria-pressed="false">2020 actual</button><button data-xs="s30" aria-pressed="true">2030 projected</button></div>
+  <div class="fig" style="min-height:380px"><canvas id="xscatter"></canvas></div>
+  <p class="small mute">Orange dots are below the low-response line. Purple dots are immigrant-community priority (2030 view).</p>
+ </div>
+ <div>
+  <h3>Tracts</h3>
+  <div class="filters"><label class="lbl" for="xshow">Show</label><select id="xshow"><option value="p">Priority tracts</option><option value="i">Immigrant-community priority</option><option value="a">All tracts</option></select></div>
+  <div class="scroll" style="max-height:470px;overflow-y:auto"><table id="xtable"><thead><tr><th data-s="0">Census tract</th><th data-s="1">County</th><th class="n" data-s="3">Foreign-born</th><th class="n" data-s="2">2030 projected</th><th class="n" data-s="4">Scenario</th></tr></thead><tbody></tbody></table></div>
+  <p class="small mute" id="xcount"></p>
+ </div>
+</div></section>
+</div>
+
+<div id="code" hidden>
+<section class="band"><div class="wrap">
+ <h2>The code</h2>
+ <p class="mute">Python in a Jupyter notebook, using requests, pandas, GeoPandas, scikit-learn, hvplot and folium. Each cell is shown in the order it runs.</p>
+ <p class="small"><a href="final-project.ipynb">Download the notebook</a></p>
+ <div class="scroll cstages" id="cstages"></div>
+ <div id="cells"></div>
+</div></section>
+</div>
+
+<footer class="band" id="load"><div class="wrap">
+ <h2>Load results</h2>
+ <p class="mute">Choose <b>outputs/results.json</b> from the notebook. This browser remembers it.</p>
+ <div class="drop" id="drop">
+  <div class="loader">
+   <label class="btn">Choose results.json<input type="file" id="file" accept=".json,application/json"></label>
+   <button id="clear">Clear loaded results</button>
+   <span class="small mute" id="status">No results loaded yet.</span>
+  </div>
+ </div>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s), KEY='fb-census-results-v1';
+let R=null, layer='m30';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1)=>v==null||isNaN(v)?'–':Number(v).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const int=v=>v==null?'–':Number(v).toLocaleString();
+const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+
+function bars(el,rows,max,hot){el.innerHTML=rows.map((r,i)=>`<div class="bar${hot&&hot(r,i)?' hot':''}"><span>${esc(r.l)}</span><span class="t"><i style="width:${Math.max(2,100*r.v/max)}%"></i></span><em>${esc(r.s)}</em></div>`).join('')}
+
+function color(v,lo,hi){const t=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
+ const a=[241,217,200],b=[201,214,240],c=[31,63,143];const [p,q,u]=t<.5?[a,b,t*2]:[b,c,(t-.5)*2];
+ return `rgb(${p.map((x,i)=>Math.round(x+(q[i]-x)*u)).join(',')})`}
+
+function canvas(id){const c=$(id),W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;const g=c.getContext('2d');g.scale(d,d);g.clearRect(0,0,W,H);return{g,W,H}}
+const ink=()=>getComputedStyle(document.body).color;
+
+const CA=[-124.5,32.4,-114.0,42.1];
+function dots(sel,layerId,v){if(!R)return;const{g,W,H}=canvas(sel);
+ const pts=layerId==='m20'?R.points2020:R.points2030, idx=layerId==='msc'?4:2, th=R.threshold, im=layerId==='mim';
+ const lat0=(v[1]+v[3])/2,k=Math.cos(lat0*Math.PI/180),[x0,y0,x1,y1]=v;
+ const s=Math.min(W/((x1-x0)*k),H/(y1-y0)),ox=(W-(x1-x0)*k*s)/2,oy=(H-(y1-y0)*s)/2;
+ const zoom=(CA[2]-CA[0])/(x1-x0),r=Math.max(1.1,W/320)*Math.min(3.2,Math.sqrt(zoom));
+ const vals=pts.map(p=>p[idx]).filter(v=>v!=null).sort((a,b)=>a-b);
+ const lo=vals[Math.floor(vals.length*.02)]??40,hi=vals[Math.floor(vals.length*.98)]??85;
+ const S=layerId==='m20'?R.shapes2020:R.shapes2030,BB=layerId==='m20'?R._bb20:R._bb30;
+ if(S&&BB){const px=x=>ox+(x-x0)*k*s,py=y=>oy+(y1-y)*s,edge=zoom>2.5;
+  for(let i=0;i<S.length;i++){const p=pts[i],val=p?.[idx];if(val==null)continue;const bb=BB[i];if(bb[2]<x0||bb[0]>x1||bb[3]<y0||bb[1]>y1)continue;
+   const pri=val<th,imf=p[5]===1;g.fillStyle=!pri?color(val,lo,hi):im?(imf?'#6b2fa0':'#f6c3a0'):'#e8702a';
+   g.beginPath();for(const r of S[i]){g.moveTo(px(r[0]),py(r[1]));for(let j=2;j<r.length;j+=2)g.lineTo(px(r[j]),py(r[j+1]));g.closePath()}
+   g.fill();if(edge){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=.6;g.stroke()}}
+  return}
+ const hot=[];for(const p of pts){const val=p[idx];if(val==null)continue;const X=ox+(p[1]-x0)*k*s,Y=oy+(y1-p[0])*s;
+  if(X<-5||Y<-5||X>W+5||Y>H+5)continue;
+  if(val<th){hot.push([X,Y,p[5]===1]);continue}g.fillStyle=color(val,lo,hi);g.fillRect(X-r/2,Y-r/2,r,r)}
+ for(const[X,Y,f]of hot){if(im&&f)continue;g.fillStyle=im?'rgba(232,112,42,.35)':'#e8702a';g.beginPath();g.arc(X,Y,r*.95,0,7);g.fill()}
+ if(im){g.fillStyle='#6b2fa0';for(const[X,Y,f]of hot){if(!f)continue;g.beginPath();g.arc(X,Y,r*1.15,0,7);g.fill()}}}
+function drawMap(){dots('#map',layer,CA)}
+
+/* story-map tour */
+const REG=[
+ {n:'California',b:CA,t:'Orange tracts are projected below the line. Purple tracts are immigrant-community priority.'},
+ {n:'Los Angeles area',b:[-118.75,33.7,-117.7,34.35],t:'Home to the most foreign-born Californians.'},
+ {n:'Inland Empire',b:[-117.8,33.75,-116.9,34.25],t:'Fast-growing, with many newer residents.'},
+ {n:'Central Valley',b:[-120.5,35.25,-118.85,37.05],t:'Farmworker communities and limited broadband.'},
+ {n:'Bay Area',b:[-122.6,37.25,-121.75,38.05],t:'High housing costs and crowding.'},
+ {n:'San Diego area',b:[-117.3,32.53,-116.9,33.05],t:'A large foreign-born population near the border.'},
+];
+let tv=CA.slice(),tIdx=0,anim=0;
+const rmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function drawTour(){dots('#tmap','mim',tv)}
+function goTo(i){tIdx=i;$('#twhere').textContent=REG[i].n;document.querySelectorAll('.step').forEach((e,j)=>e.classList.toggle('on',j===i));
+ const from=tv.slice(),to=REG[i].b,t0=performance.now(),D=rmo?0:750;cancelAnimationFrame(anim);
+ const tick=now=>{const u=D?Math.min(1,(now-t0)/D):1,e=u<.5?2*u*u:1-(-2*u+2)**2/2;tv=from.map((v,j)=>v+(to[j]-v)*e);drawTour();if(u<1)anim=requestAnimationFrame(tick)};anim=requestAnimationFrame(tick)}
+function regionStats(b){let n=0,p=0,im=0;for(const q of R.points2030){if(q[1]<b[0]||q[1]>b[2]||q[0]<b[1]||q[0]>b[3]||q[2]==null)continue;n++;if(q[2]<R.threshold){p++;if(q[5]===1)im++}}return{n,p,im}}
+function buildSteps(){$('#steps').innerHTML=REG.map((r,i)=>{let st='';if(R){const x=regionStats(r.b);st=`<p class="num">${int(x.p)} priority tracts</p><p class="small">of ${int(x.n)} tracts in view${R.points2030[0]?.length>5?`, ${int(x.im)} of them immigrant-community priority`:''}.</p>`}
+ return `<div class="step${i===tIdx?' on':''}"><div class="card"><h3>${esc(r.n)}</h3>${st}<p class="small">${esc(r.t)}</p></div></div>`}).join('');
+ const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const i=[...document.querySelectorAll('.step')].indexOf(e.target);if(i!==tIdx)goTo(i)}},{rootMargin:'-45% 0px -45% 0px'});
+ document.querySelectorAll('.step').forEach(e=>io.observe(e))}
+
+let sYear='s20';
+function drawScatter(sel='#scatter',yr=sYear){if(!R)return;const{g,W,H}=canvas(sel),m={l:W<520?34:46,r:12,t:10,b:36},th=R.threshold;
+ const P=yr==='s20'?R.points2020:R.points2030,ys=P.map(p=>p[2]).filter(v=>v!=null).sort((a,b)=>a-b);const y0=Math.floor((ys[Math.floor(ys.length*.005)]??30)/5)*5,y1=Math.ceil((ys[ys.length-1]??90)/5)*5;
+ const x1=Math.ceil(Math.max(...P.map(p=>p[3]??0))/10)*10||80;const X=v=>m.l+(W-m.l-m.r)*v/x1,Y=v=>H-m.b-(H-m.t-m.b)*(v-y0)/(y1-y0);
+ g.strokeStyle='rgba(128,140,170,.35)';g.fillStyle=ink();g.font='12px Public Sans,sans-serif';g.lineWidth=1;
+ for(let v=y0;v<=y1;v+=10){g.beginPath();g.moveTo(m.l,Y(v));g.lineTo(W-m.r,Y(v));g.stroke();g.fillText(v+'%',2,Y(v)+4)}
+ for(let v=0;v<=x1;v+=W<520?20:10){g.fillText(v+"%",Math.min(X(v)-10,W-30),H-m.b+16)}
+ g.fillText('Foreign-born share →',W-m.r-130,H-4);
+ const hot=[];g.fillStyle='rgba(31,63,143,.38)';for(const p of P){if(p[2]==null||p[3]==null||p[2]<y0)continue;if(p[2]<th){hot.push(p);continue}g.fillRect(X(p[3])-1.5,Y(p[2])-1.5,3,3)}
+ for(const p of hot){g.fillStyle=yr==='s30'&&p[5]===1?'rgba(107,47,160,.8)':'rgba(232,112,42,.7)';g.fillRect(X(p[3])-1.5,Y(p[2])-1.5,3,3)}
+ if(yr==='s30'&&R.fb_cutoff!=null){const fx=X(R.fb_cutoff);g.strokeStyle='#6b2fa0';g.lineWidth=1.5;g.setLineDash([6,4]);g.beginPath();g.moveTo(fx,m.t);g.lineTo(fx,H-m.b);g.stroke();g.setLineDash([]);const lab2='Top foreign-born fifth →';g.font='600 13px Public Sans,sans-serif';const tw2=g.measureText(lab2).width,lx2=Math.min(fx+6,W-m.r-tw2-12);
+ g.fillStyle='rgba(255,255,255,.95)';g.fillRect(lx2,m.t+2,tw2+12,20);g.fillStyle='#6b2fa0';g.fillText(lab2,lx2+6,m.t+16);g.font='12px Public Sans,sans-serif'}
+ g.strokeStyle='#b4501a';g.lineWidth=1.5;g.setLineDash([6,4]);g.beginPath();g.moveTo(m.l,Y(th));g.lineTo(W-m.r,Y(th));g.stroke();g.setLineDash([]);
+ {const lab='Low-response line '+fmt(th)+'%';g.font='600 13px Public Sans,sans-serif';const tw=g.measureText(lab).width,lx=W-m.r-tw-12,ly=Y(th)-26;
+ g.fillStyle='rgba(255,255,255,.95)';g.strokeStyle='#b4501a';g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(lx,ly,tw+12,20,5):g.rect(lx,ly,tw+12,20);g.fill();g.stroke();
+ g.fillStyle='#b4501a';g.fillText(lab,lx+6,ly+14);g.font='12px Public Sans,sans-serif'}
+ if(yr==='s30')return;
+ g.strokeStyle='#0b1f4b';g.lineWidth=3;g.beginPath();R.quintiles.forEach((q,i)=>{const x=X((q.fb_min+q.fb_max)/2),y=Y(q.mean);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ g.fillStyle='#0b1f4b';R.quintiles.forEach(q=>{g.beginPath();g.arc(X((q.fb_min+q.fb_max)/2),Y(q.mean),5,0,7);g.fill()})}
+
+const tractName=g=>{g=String(g??'');if(g.length<11)return g;const a=String(Number(g.slice(5,9))),b=g.slice(9,11);return 'Tract '+a+(b!=='00'?'.'+b:'')};
+function text(k,s){document.querySelectorAll(`[data-t="${k}"]`).forEach(e=>e.textContent=s)}
+
+function render(){
+ document.querySelectorAll('[data-empty]').forEach(e=>e.hidden=!!R);
+ if(!R)return;
+ const show={fb_cutoff:R.fb_cutoff==null?null:fmt(R.fb_cutoff)+'%',n_tracts:int(R.n_tracts),state_mean_2020:fmt(R.state_mean_2020)+'%',n_priority:int(R.n_priority),threshold:fmt(R.threshold)+'%'};
+ document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;const v=k in show?show[k]:get(R,k);if(v!=null)e.textContent=v});
+ const Q=R.quintiles,q1=Q[0],q5=Q[Q.length-1],gap=q1.mean-q5.mean;
+ const rr=Math.abs(R.corr_fb??0),weak=rr<0.2,strong=rr>=0.4;
+ $('#f1title').textContent=gap<=0?'Immigrant neighborhoods responded as well as others in 2020':weak?'Immigrant share alone barely changed 2020 response':strong?'Response falls as the foreign-born share rises':'Response dips somewhat as the foreign-born share rises';
+ text('f1',`Most-immigrant neighborhoods responded at ${fmt(q5.mean)}%, fewest-immigrant at ${fmt(q1.mean)}%, a ${fmt(Math.abs(gap))}-point ${gap>0?'gap':'difference'}. The correlation is r = ${fmt(R.corr_fb,2)}, a ${weak?'weak':strong?'strong':'moderate'} link.${weak&&gap>0?` A citizenship question could cost about 8 points in noncitizen households, ${fmt(8/Math.max(gap,.1),0)} times this gap.`:''}`);
+ bars($('#quint'),Q.map(q=>({l:q.label,v:q.mean,s:fmt(q.mean)+'%'})),100,(r,i)=>i===Q.length-1);
+ const o=R.ols,b=o.bivariate_coef*10,c=o.controlled_coef*10,share=Math.abs(b)>0?Math.abs(c)/Math.abs(b):1;
+ text('f2',`A 10-point rise in foreign-born share goes with a ${fmt(b)}-point change in response on its own, and ${fmt(c)} points once the other conditions are held constant.`);
+ text('f2call',share<.5?`Foreign-born share mostly stands in for housing, language, internet and income.`:`Foreign-born share still matters after the controls, so immigrant communities need their own outreach.`);
+ const NM={pct_foreign_born:'Foreign-born share',pct_limited_english:'Limited-English households',pct_renter:'Renter share',pct_crowded:'Crowded housing',pct_broadband:'Broadband access',median_income:'Median income'};const I=R.importance.map(i=>({...i,feature:NM[i.feature]||i.feature})),mx=Math.max(...I.map(i=>i.importance));bars($('#imp'),I.map(i=>({l:i.feature,v:Math.max(0,i.importance),s:fmt(i.importance,3)})),mx||1,r=>r.l==='Foreign-born share');
+ $('#models tbody').innerHTML=R.models.map(m=>`<tr><td>${esc(m.model)}${m.model===R.meta.best_model?' (used for 2030)':''}</td><td class="n">${fmt(m.train_r2,2)}</td><td class="n">${fmt(m.test_r2,2)}</td><td class="n">${fmt(m.cv_r2,2)}</td></tr>`).join('');
+ text('lrs',R.lrs_corr==null?'':`As a benchmark, the Census Bureau's own Low Response Score correlates with actual 2020 self-response at r = ${fmt(R.lrs_corr,2)}.`);
+ text('f3title',`${int(R.n_priority)} tracts are projected below the line in 2030`);
+ text('f3',`${int(R.n_priority)} tracts, home to about ${int(R.pop_priority)} people, are projected below ${fmt(R.threshold)}%. Under the scenario, ${int(R.n_priority_scenario)}.${R.n_immigrant_priority!=null?` ${int(R.n_immigrant_priority)} are immigrant-community priority.`:''}`);
+ $('#counties tbody').innerHTML=R.counties.filter(c=>c.n>0||c.n_scenario>0).map(c=>`<tr><td>${esc(c.county)}</td><td class="n">${int(c.n)}</td><td class="n">${int(c.n_immigrant)}</td><td class="n">${int(c.n_scenario)}</td></tr>`).join('');
+ $('#prio tbody').innerHTML=R.priority.map(p=>`<tr><td>${esc(tractName(p.GEOID))}</td><td>${esc(p.county_name)}</td><td class="n">${fmt(p.pct_foreign_born)}%</td><td class="n">${fmt(p.pred_2030)}%</td><td class="n">${fmt(p.pred_2030_scenario)}%</td><td>${p.immigrant_priority?'<span class="yes">Yes</span>':''}</td></tr>`).join('');
+ drawMap();drawScatter();buildSteps();drawTour();if(!$('#explore').hidden)setupX();
+}
+
+function boxes(S){return S?S.map(rs=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of rs)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}return[a,b,c,d]}):null}
+const idb=()=>new Promise((res,rej)=>{const q=indexedDB.open('fbcensus',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+async function saveTxt(t){try{const db=await idb();db.transaction('kv','readwrite').objectStore('kv').put(t,KEY)}catch(e){}}
+async function readTxt(){try{const db=await idb();return await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(KEY);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
+async function dropTxt(){try{const db=await idb();db.transaction('kv','readwrite').objectStore('kv').delete(KEY)}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}}
+function load(txt,src,save=true){try{const r=JSON.parse(txt);if(!r.points2030||!r.quintiles)throw Error('This file does not look like results.json from the notebook.');
+ R=r;R._bb20=boxes(R.shapes2020);R._bb30=boxes(R.shapes2030);if(save)saveTxt(txt);$('#status').textContent=`Loaded ${src}, ${int(R.n_tracts)} tracts${R.shapes2030?' with tract shapes':''}.`;render()}
+ catch(e){$('#status').textContent='Could not read that file. '+e.message}}
+
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)f.text().then(t=>load(t,f.name))});
+const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');const f=e.dataTransfer.files[0];if(f)f.text().then(t=>load(t,f.name))});
+$('#clear').addEventListener('click',async()=>{R=null;await dropTxt();$('#status').textContent='Cleared.';location.reload()});
+['m20','m30','msc','mim'].forEach(id=>$('#'+id).addEventListener('click',()=>{layer=id;['m20','m30','msc','mim'].forEach(j=>$('#'+j).setAttribute('aria-pressed',j===id));drawMap()}));
+['s20','s30'].forEach(id=>$('#'+id).addEventListener('click',()=>{sYear=id;['s20','s30'].forEach(j=>$('#'+j).setAttribute('aria-pressed',j===id));$('#scap').textContent=id==='s20'?'Each dot is a tract. The dark line connects the five group averages.':'Orange dots are 2030 priority tracts. Purple dots are immigrant-community priority.';drawScatter()}));
+document.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;if($('#story').hidden)return;if(e.target.closest('input,textarea,select'))return;
+ const secs=[...document.querySelectorAll('#story header.hero,#story section')],y=scrollY+80,tops=secs.map(x=>x.getBoundingClientRect().top+scrollY);
+ let t=e.key==='ArrowRight'?tops.find(v=>v>y+5):[...tops].reverse().find(v=>v<y-5);if(t==null)return;e.preventDefault();scrollTo({top:Math.max(0,t-(innerWidth>900?60:0)),behavior:rmo?'auto':'smooth'})});
+
+/* ---------- Explore view ---------- */
+let xLayer='m30',xv=CA.slice(),xHover=-1,xsYear='s30',xSort=[2,1],xCounty='';
+const xInfo=i=>(xLayer==='m20'?R.info2020:R.info2030)?.[i]||null;
+function xP(v,W,H){const k=Math.cos((v[1]+v[3])/2*Math.PI/180),s=Math.min(W/((v[2]-v[0])*k),H/(v[3]-v[1]));return{k,s,ox:(W-(v[2]-v[0])*k*s)/2,oy:(H-(v[3]-v[1])*s)/2}}
+function drawCounty(){const C=xCounty&&R.county_shapes?.[xCounty];if(!C)return;const c=$('#xmap'),W=c.clientWidth,H=c.clientHeight,{k,s,ox,oy}=xP(xv,W,H),g=c.getContext('2d');
+ const px=x=>ox+(x-xv[0])*k*s,py=y=>oy+(xv[3]-y)*s;g.save();g.beginPath();for(const r of C){g.moveTo(px(r[0]),py(r[1]));for(let j=2;j<r.length;j+=2)g.lineTo(px(r[j]),py(r[j+1]));g.closePath()}
+ g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=6;g.stroke();g.strokeStyle='#111a33';g.lineWidth=2.5;g.stroke();g.restore()}
+function drawX(){if(!R||$('#explore').hidden)return;dots('#xmap',xLayer,xv);drawCounty();if(xHover<0)return;
+ const S=xLayer==='m20'?R.shapes2020:R.shapes2030,c=$('#xmap'),W=c.clientWidth,H=c.clientHeight,{k,s,ox,oy}=xP(xv,W,H),g=c.getContext('2d');
+ const px=x=>ox+(x-xv[0])*k*s,py=y=>oy+(xv[3]-y)*s;g.save();g.lineWidth=2.5;g.strokeStyle=getComputedStyle(document.body).color;
+ if(S){g.beginPath();for(const r of S[xHover]){g.moveTo(px(r[0]),py(r[1]));for(let j=2;j<r.length;j+=2)g.lineTo(px(r[j]),py(r[j+1]));g.closePath()}g.stroke()}
+ else{const p=(xLayer==='m20'?R.points2020:R.points2030)[xHover];g.beginPath();g.arc(px(p[1]),py(p[0]),7,0,7);g.stroke()}g.restore()}
+function inRing(r,x,y){let n=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))n=!n}return n}
+function hitX(mx,my){const c=$('#xmap'),W=c.clientWidth,H=c.clientHeight,{k,s,ox,oy}=xP(xv,W,H),lon=xv[0]+(mx-ox)/(k*s),lat=xv[3]-(my-oy)/s;
+ const S=xLayer==='m20'?R.shapes2020:R.shapes2030,BB=xLayer==='m20'?R._bb20:R._bb30,pts=xLayer==='m20'?R.points2020:R.points2030;
+ if(S&&BB){for(let i=0;i<S.length;i++){const b=BB[i];if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;if(S[i].some(r=>inRing(r,lon,lat)))return i}return -1}
+ let best=-1,bd=64;pts.forEach((p,i)=>{const dx=(p[1]-lon)*k*s,dy=(p[0]-lat)*s,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}});return best}
+function showInfo(i){const box=$('#xinfo');if(i<0){box.innerHTML='<p class="mute small">Hover over a tract to see its numbers.</p>';return}
+ const p=(xLayer==='m20'?R.points2020:R.points2030)[i],inf=xInfo(i),th=R.threshold;
+ const rows=xLayer==='m20'?[['2020 self-response',fmt(p[2])+'%'],['Foreign-born',fmt(p[3])+'%'],['Status',p[2]<th?'Below the line':'Above the line']]
+  :[['2030 projected',fmt(p[2])+'%'],['2030 scenario',fmt(p[4])+'%'],['Foreign-born (2030)',fmt(p[3])+'%'],['Status',p[2]<th?(p[5]===1?'Immigrant-community priority':'Priority'):'Not priority']];
+ box.innerHTML=`<h4>${esc(inf?inf[0]:'Census tract')}</h4><p class="small mute" style="margin:0 0 10px">${esc(inf?inf[1]+' County':'Rerun Cell 21 for tract names')}</p><dl>${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`}
+function zoomX(f,mx,my){const c=$('#xmap'),W=c.clientWidth,H=c.clientHeight,{k,s,ox,oy}=xP(xv,W,H);if(mx==null){mx=W/2;my=H/2}
+ const lon=xv[0]+(mx-ox)/(k*s),lat=xv[3]-(my-oy)/s,w=(xv[2]-xv[0])*f;if(w<.03||w>16)return;
+ xv=[lon+(xv[0]-lon)*f,lat+(xv[1]-lat)*f,lon+(xv[2]-lon)*f,lat+(xv[3]-lat)*f];drawX()}
+function flyX(b){const from=xv.slice(),t0=performance.now(),D=rmo?0:650;const tick=now=>{const u=D?Math.min(1,(now-t0)/D):1,e=u<.5?2*u*u:1-(-2*u+2)**2/2;xv=from.map((v,j)=>v+(b[j]-v)*e);drawX();if(u<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function countyBox(name){const C=R.county_shapes?.[name];if(C){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of C)for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}const px=(c-a)*.06,py=(d-b)*.06;return[a-px,b-py,c+px,d+py]}
+ const P=R.points2030,I=R.info2030;if(!I)return CA;let a=1e9,b=1e9,c=-1e9,d=-1e9;P.forEach((p,i)=>{if(I[i]?.[1]!==name)return;a=Math.min(a,p[1]);c=Math.max(c,p[1]);b=Math.min(b,p[0]);d=Math.max(d,p[0])});const px=Math.max(.05,(c-a)*.08),py=Math.max(.05,(d-b)*.08);return a<1e9?[a-px,b-py,c+px,d+py]:CA}
+function tableX(){if(!R)return;const P=R.points2030,I=R.info2030,th=R.threshold,mode=$('#xshow').value;const rows=[];
+ P.forEach((p,i)=>{if(p[2]==null)return;const inf=I?.[i];if(xCounty&&inf?.[1]!==xCounty)return;const pri=p[2]<th,imm=pri&&p[5]===1;if(mode==='p'&&!pri)return;if(mode==='i'&&!imm)return;rows.push([inf?.[0]||'–',inf?.[1]||'–',p[2],p[3],p[4],i])});
+ const [col,dir]=xSort;rows.sort((a,b)=>typeof a[col]==='string'?dir*String(a[col]).localeCompare(String(b[col]),undefined,{numeric:true}):dir*((a[col]??-1)-(b[col]??-1)));
+ const show=rows.slice(0,250);$('#xtable tbody').innerHTML=show.map(r=>`<tr data-i="${r[5]}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${fmt(r[3])}%</td><td class="n">${fmt(r[2])}%</td><td class="n">${fmt(r[4])}%</td></tr>`).join('');
+ $('#xcount').textContent=rows.length>250?`Showing the first 250 of ${int(rows.length)} tracts. Pick a county to narrow the list.`:`${int(rows.length)} tracts.`}
+function setupX(){if(!R)return;const I=R.info2030;const sel=$('#xcounty');
+ if((I||R.county_shapes)&&sel.options.length<2){[...new Set(R.county_shapes?Object.keys(R.county_shapes):I.map(x=>x[1]))].filter(Boolean).sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)})}
+ sel.disabled=!(I||R.county_shapes);$('#xreg').innerHTML=REG.map((r,i)=>`<button data-r="${i}">${esc(r.n)}</button>`).join('');tableX();drawX();drawScatter('#xscatter',xsYear)}
+function route(){const x=location.hash==='#explore',cd=location.hash==='#code';$('#explore').hidden=!x;$('#code').hidden=!cd;$('#story').hidden=x||cd;document.body.classList.toggle('xmode',x||cd);
+ $('#tabExplore').setAttribute('aria-selected',x);$('#tabCode').setAttribute('aria-selected',cd);$('#tabStory').setAttribute('aria-selected',!x&&!cd);if(cd){buildCode();scrollTo(0,0)}
+ if(x){scrollTo(0,0);requestAnimationFrame(()=>setupX())}else{requestAnimationFrame(()=>{drawMap();drawScatter();drawTour()})}}
+addEventListener('hashchange',route);
+$('#tabStory').addEventListener('click',e=>{if(location.hash==='#explore'||location.hash==='#code'){e.preventDefault();location.hash='top'}});
+document.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>{xLayer=b.dataset.x;document.querySelectorAll('[data-x]').forEach(j=>j.setAttribute('aria-pressed',j===b));xHover=-1;showInfo(-1);drawX()}));
+document.querySelectorAll('[data-xs]').forEach(b=>b.addEventListener('click',()=>{xsYear=b.dataset.xs;document.querySelectorAll('[data-xs]').forEach(j=>j.setAttribute('aria-pressed',j===b));drawScatter('#xscatter',xsYear)}));
+$('#xreg').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)flyX(REG[+b.dataset.r].b)});
+$('#xcounty').addEventListener('change',e=>{xCounty=e.target.value;flyX(xCounty?countyBox(xCounty):CA);tableX()});
+$('#xshow').addEventListener('change',tableX);
+document.querySelectorAll('#xtable th').forEach(th=>th.addEventListener('click',()=>{const c=+th.dataset.s;xSort=[c,xSort[0]===c?-xSort[1]:(c<2?1:1)];tableX()}));
+$('#xtable tbody').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;const i=+tr.dataset.i;if(xLayer==='m20'){xLayer='m30';document.querySelectorAll('[data-x]').forEach(j=>j.setAttribute('aria-pressed',j.dataset.x==='m30'))}
+ const p=R.points2030[i],bb=R._bb30?.[i]||[p[1]-.02,p[0]-.02,p[1]+.02,p[0]+.02],pad=.04;xHover=i;showInfo(i);flyX([bb[0]-pad,bb[1]-pad,bb[2]+pad,bb[3]+pad]);$('#xmap').scrollIntoView({behavior:rmo?'auto':'smooth',block:'center'})});
+$('#zin').addEventListener('click',()=>zoomX(.6));$('#zout').addEventListener('click',()=>zoomX(1/.6));$('#zreset').addEventListener('click',()=>flyX(CA));
+{const c=$('#xmap');let drag=null,moved=false;
+ c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,v:xv.slice()};moved=false;c.setPointerCapture(e.pointerId);c.parentElement.classList.add('drag')});
+ c.addEventListener('pointermove',e=>{if(!R)return;const r=c.getBoundingClientRect();
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;const{k,s}=xP(drag.v,c.clientWidth,c.clientHeight);xv=[drag.v[0]-dx/(k*s),drag.v[1]+dy/s,drag.v[2]-dx/(k*s),drag.v[3]+dy/s];drawX();return}
+  const i=hitX(e.clientX-r.left,e.clientY-r.top);if(i!==xHover){xHover=i;showInfo(i);drawX()}});
+ const end=()=>{drag=null;c.parentElement.classList.remove('drag')};
+ c.addEventListener('pointerup',e=>{const click=drag&&!moved;end();if(!click||!R)return;const r=c.getBoundingClientRect(),i=hitX(e.clientX-r.left,e.clientY-r.top),inf=i>=0?xInfo(i):null;
+  if(!inf||!inf[1])return;const name=inf[1]===xCounty?'':inf[1];xCounty=name;$('#xcounty').value=name;flyX(name?countyBox(name):CA);tableX()});c.addEventListener('pointercancel',end);
+ c.addEventListener('wheel',e=>{if(!R)return;e.preventDefault();const r=c.getBoundingClientRect();zoomX(e.deltaY>0?1.25:.8,e.clientX-r.left,e.clientY-r.top)},{passive:false})}
+const ro3=new ResizeObserver(()=>{drawX();if(!$('#explore').hidden)drawScatter('#xscatter',xsYear)});ro3.observe($('#xmap'));ro3.observe($('#xscatter'));
+
+
+/* ---------- Code view ---------- */
+const CODE=[{"n": 1, "stage": "Data", "title": "Setup", "desc": "Libraries, the API key read from a file outside the repo, and the ACS years.", "code": "import os\nimport json\nfrom pathlib import Path\n\nimport requests\nimport numpy as np\nimport pandas as pd\nimport geopandas as gpd\nimport hvplot.pandas\nfrom matplotlib import pyplot as plt\n\n\ncensus_api_key = Path(\"~/.census_key\").expanduser().read_text().strip()\n\nSTATE = \"06\"          \nTRAIN_ACS = 2020     \nBASE_ACS = 2020       \nLATEST_ACS = 2024    \n\nPath(\"data\").mkdir(exist_ok=True)\nPath(\"outputs\").mkdir(exist_ok=True)"}, {"n": 2, "stage": "Data", "title": "County codes", "desc": "The 58 California county codes, used to loop the API.", "code": "url = f\"https://api.census.gov/data/{TRAIN_ACS}/acs/acs5\"\nparams = {\"get\": \"NAME\", \"for\": \"county:*\", \"in\": f\"state:{STATE}\", \"key\": census_api_key}\nresponse = requests.get(url, params=params)\nrows = response.json()\n\ncounties = pd.DataFrame(rows[1:], columns=rows[0])\ncounties[\"county_name\"] = counties[\"NAME\"].str.replace(\" County, California\", \"\")\ncounties.head()"}, {"n": 3, "stage": "Data", "title": "Download helper", "desc": "Pulls tract data county by county and saves it as a CSV.", "code": "def get_tracts(url, variables, filename):\n    \"\"\"Download tract data for every California county and save it as a CSV.\"\"\"\n    if os.path.exists(filename):\n        return pd.read_csv(filename, dtype=str)\n\n    results = []\n    for county in counties[\"county\"]:\n        params = {\n            \"get\": \",\".join(variables),\n            \"for\": \"tract:*\",\n            \"in\": f\"state:{STATE} county:{county}\",\n            \"key\": census_api_key,\n        }\n        response = requests.get(url, params=params)\n        rows = response.json()\n        results.append(pd.DataFrame(rows[1:], columns=rows[0]))\n\n    df = pd.concat(results)\n    df[\"GEOID\"] = df[\"state\"] + df[\"county\"] + df[\"tract\"]\n    df.to_csv(filename, index=False)\n    return df"}, {"n": 4, "stage": "Data", "title": "2020 self-response rates", "desc": "Overall and internet self-response for every tract.", "code": "rr = get_tracts(\"https://api.census.gov/data/2020/dec/responserate\",\n                [\"NAME\", \"CRRALL\", \"CRRINT\"],\n                \"data/responserate_2020.csv\")\n\nrr[\"CRRALL\"] = rr[\"CRRALL\"].astype(float)   # overall self-response rate (%)\nrr[\"CRRINT\"] = rr[\"CRRINT\"].astype(float)   # internet self-response rate (%)\nrr = rr[[\"GEOID\", \"county\", \"CRRALL\", \"CRRINT\"]]\nrr.head()"}, {"n": 5, "stage": "Data", "title": "ACS features", "desc": "Turns ACS counts into percentages for each tract.", "code": "acs_vars = {\n    \"B01003_001E\": \"pop\",\n    \"B05001_001E\": \"nat_total\",\n    \"B05001_005E\": \"naturalized\",\n    \"B05001_006E\": \"noncitizen\",\n    \"C16002_001E\": \"hh_lang\",\n    \"C16002_004E\": \"lim1\",\n    \"C16002_007E\": \"lim2\",\n    \"C16002_010E\": \"lim3\",\n    \"C16002_013E\": \"lim4\",\n    \"B25003_001E\": \"occupied\",\n    \"B25003_003E\": \"renter\",\n    \"B25014_001E\": \"occ_rooms\",\n    \"B25014_005E\": \"o1\",\n    \"B25014_006E\": \"o2\",\n    \"B25014_007E\": \"o3\",\n    \"B25014_011E\": \"r1\",\n    \"B25014_012E\": \"r2\",\n    \"B25014_013E\": \"r3\",\n    \"B28002_001E\": \"hh_internet\",\n    \"B28002_004E\": \"broadband\",\n    \"B19013_001E\": \"median_income\",\n}\n\n\ndef get_acs(year):\n    \"\"\"Download one ACS 5-year release and turn the counts into percentages.\"\"\"\n    raw = get_tracts(f\"https://api.census.gov/data/{year}/acs/acs5\",\n                     list(acs_vars.keys()),\n                     f\"data/acs5_{year}.csv\")\n    raw = raw.rename(columns=acs_vars)\n    for col in acs_vars.values():\n        raw[col] = raw[col].astype(float)\n\n    # Census uses large negative numbers for \"no estimate\"\n    raw.loc[raw[\"median_income\"] < 0, \"median_income\"] = np.nan\n\n    acs = pd.DataFrame()\n    acs[\"GEOID\"] = raw[\"GEOID\"]\n    acs[\"pop\"] = raw[\"pop\"]\n    acs[\"pct_foreign_born\"] = 100 * (raw[\"naturalized\"] + raw[\"noncitizen\"]) / raw[\"nat_total\"]\n    acs[\"pct_noncitizen\"] = 100 * raw[\"noncitizen\"] / raw[\"nat_total\"]\n    acs[\"pct_limited_english\"] = 100 * (raw[\"lim1\"] + raw[\"lim2\"] + raw[\"lim3\"] + raw[\"lim4\"]) / raw[\"hh_lang\"]\n    acs[\"pct_renter\"] = 100 * raw[\"renter\"] / raw[\"occupied\"]\n    acs[\"pct_crowded\"] = 100 * (raw[\"o1\"] + raw[\"o2\"] + raw[\"o3\"] + raw[\"r1\"] + raw[\"r2\"] + raw[\"r3\"]) / raw[\"occ_rooms\"]\n    acs[\"pct_broadband\"] = 100 * raw[\"broadband\"] / raw[\"hh_internet\"]\n    acs[\"median_income\"] = raw[\"median_income\"]\n    return acs\n\n\nacs_train = get_acs(TRAIN_ACS)\nacs_train.describe()"}, {"n": 6, "stage": "Data", "title": "Planning Database", "desc": "The Census Bureau's Low Response Score, as a benchmark.", "code": "pdb = get_tracts(\"https://api.census.gov/data/2020/pdb/tract\",\n                 [\"Low_Response_Score\"],\n                 \"data/pdb_2020.csv\")\npdb[\"Low_Response_Score\"] = pdb[\"Low_Response_Score\"].astype(float)\npdb = pdb[[\"GEOID\", \"Low_Response_Score\"]]\npdb.head()"}, {"n": 7, "stage": "Data", "title": "Tract boundaries", "desc": "TIGER/Line tract shapes.", "code": "tracts10 = gpd.read_file(\"https://www2.census.gov/geo/tiger/TIGER2010/TRACT/2010/tl_2010_06_tract10.zip\")\ntracts10 = tracts10.rename(columns={\"GEOID10\": \"GEOID\"})\ntracts10 = tracts10[[\"GEOID\", \"geometry\"]]\n\ntracts20 = gpd.read_file(\"https://www2.census.gov/geo/tiger/TIGER2020/TRACT/tl_2020_06_tract.zip\")\ntracts20 = tracts20[[\"GEOID\", \"geometry\"]]\n\nprint(len(tracts10), \"tracts (2010 lines)\")\nprint(len(tracts20), \"tracts (2020 lines)\")"}, {"n": 8, "stage": "Data", "title": "Merge", "desc": "Joins everything by tract and keeps tracts with 100+ people.", "code": "data = rr.merge(acs_train, on=\"GEOID\")\ndata = data.merge(pdb, on=\"GEOID\", how=\"left\")\nprint(\"Tracts with response rates:\", len(rr))\nprint(\"Tracts matched to the ACS:\", len(data))\n\n# keep tracts with people and a response rate\ndata = data.loc[(data[\"pop\"] >= 100) & (data[\"CRRALL\"] > 0)]\ndata = data.merge(counties[[\"county\", \"county_name\"]], on=\"county\")\n\ngdf = tracts20.merge(data, on=\"GEOID\")\ngdf = gdf.to_crs(epsg=3310)   # California Albers\nprint(\"Tracts in the analysis:\", len(gdf))"}, {"n": 9, "stage": "Explore", "title": "Side-by-side maps", "desc": "2020 self-response next to foreign-born share.", "code": "fig, axs = plt.subplots(ncols=2, figsize=(14, 8))\n\ngdf.plot(column=\"CRRALL\", cmap=\"Blues\", legend=True, ax=axs[0])\naxs[0].set_title(\"2020 Census self-response rate (%)\")\naxs[0].set_axis_off()\n\ngdf.plot(column=\"pct_foreign_born\", cmap=\"Oranges\", legend=True, ax=axs[1])\naxs[1].set_title(\"Foreign-born share (%)\")\naxs[1].set_axis_off()\n\nplt.savefig(\"outputs/maps_side_by_side.png\", dpi=200)"}, {"n": 10, "stage": "Explore", "title": "Scatterplot", "desc": "Self-response against foreign-born share, with the correlation.", "code": "r = gdf[\"CRRALL\"].corr(gdf[\"pct_foreign_born\"])\nprint(\"Correlation:\", round(r, 2))\n\n# drop the geometry so hvplot makes a regular chart, not a map\nscatter = gdf.drop(columns=\"geometry\").hvplot.scatter(\n    x=\"pct_foreign_born\",\n    y=\"CRRALL\",\n    alpha=0.3,\n    hover_cols=[\"GEOID\", \"county_name\"],\n    xlabel=\"Foreign-born share (%)\",\n    ylabel=\"2020 self-response rate (%)\",\n    title=f\"Self-response vs. foreign-born share (r = {r:.2f})\",\n    width=700,\n    height=450,\n)\nhvplot.save(scatter, \"outputs/scatter_selfresponse_foreignborn.html\")\nscatter"}, {"n": 11, "stage": "Explore", "title": "Foreign-born fifths", "desc": "Average response in five equal groups of tracts.", "code": "gdf[\"fb_quintile\"] = pd.qcut(gdf[\"pct_foreign_born\"], 5,\n                             labels=[\"Q1 lowest\", \"Q2\", \"Q3\", \"Q4\", \"Q5 highest\"])\n\nquintiles = gdf.groupby(\"fb_quintile\")[[\"pct_foreign_born\", \"CRRALL\"]].mean()\nquintiles[\"fb_min\"] = gdf.groupby(\"fb_quintile\")[\"pct_foreign_born\"].min()\nquintiles[\"fb_max\"] = gdf.groupby(\"fb_quintile\")[\"pct_foreign_born\"].max()\nquintiles[\"tracts\"] = gdf.groupby(\"fb_quintile\")[\"GEOID\"].count()\nquintiles = quintiles.round(1)\nquintiles"}, {"n": 12, "stage": "Model", "title": "With and without controls", "desc": "Question 2, foreign-born share alone and with the other conditions.", "code": "from sklearn.linear_model import LinearRegression\n\nfeature_cols = [\n    \"pct_foreign_born\",\n    \"pct_limited_english\",\n    \"pct_renter\",\n    \"pct_crowded\",\n    \"pct_broadband\",\n    \"median_income\",\n]\nmodel_data = gdf.dropna(subset=feature_cols + [\"CRRALL\"])\n\n# Model 1: foreign-born share only\nsimple = LinearRegression()\nsimple.fit(model_data[[\"pct_foreign_born\"]], model_data[\"CRRALL\"])\nsimple_coef = simple.coef_[0]\nsimple_r2 = simple.score(model_data[[\"pct_foreign_born\"]], model_data[\"CRRALL\"])\n\n# Model 2: foreign-born share plus the other conditions\nfull = LinearRegression()\nfull.fit(model_data[feature_cols], model_data[\"CRRALL\"])\nfull_coef = full.coef_[0]          # first feature is pct_foreign_born\nfull_r2 = full.score(model_data[feature_cols], model_data[\"CRRALL\"])\n\nprint(f\"Foreign-born only: {simple_coef:.3f} points per 1-point increase (R2 = {simple_r2:.2f})\")\nprint(f\"With controls:     {full_coef:.3f} points per 1-point increase (R2 = {full_r2:.2f})\")\n\npd.DataFrame({\"Feature\": feature_cols, \"Coefficient\": full.coef_})"}, {"n": 13, "stage": "Model", "title": "Linear regression vs. random forest", "desc": "70/30 split and 5-fold cross-validation.", "code": "from sklearn.model_selection import train_test_split, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.ensemble import RandomForestRegressor\n\n# Split the data 70/30\ntrain_set, test_set = train_test_split(model_data, test_size=0.3, random_state=42)\n\nX_train = train_set[feature_cols].values\nX_test = test_set[feature_cols].values\ny_train = train_set[\"CRRALL\"].values\ny_test = test_set[\"CRRALL\"].values\n\n# Linear regression\nlinear_pipe = make_pipeline(StandardScaler(), LinearRegression())\nlinear_pipe.fit(X_train, y_train)\nlinear_cv = cross_val_score(linear_pipe, X_train, y_train, cv=5)\n\n# Random forest\nforest_pipe = make_pipeline(StandardScaler(),\n                            RandomForestRegressor(n_estimators=100, random_state=42))\nforest_pipe.fit(X_train, y_train)\nforest_cv = cross_val_score(forest_pipe, X_train, y_train, cv=5)\n\nscores = pd.DataFrame({\n    \"model\": [\"Linear regression\", \"Random forest\"],\n    \"train_r2\": [linear_pipe.score(X_train, y_train), forest_pipe.score(X_train, y_train)],\n    \"test_r2\": [linear_pipe.score(X_test, y_test), forest_pipe.score(X_test, y_test)],\n    \"cv_r2\": [linear_cv.mean(), forest_cv.mean()],\n}).round(3)\nscores"}, {"n": 14, "stage": "Model", "title": "Feature importance", "desc": "Which conditions the random forest leans on.", "code": "forest_model = forest_pipe[\"randomforestregressor\"]\n\nimportance = pd.DataFrame(\n    {\"feature\": feature_cols, \"importance\": forest_model.feature_importances_}\n).sort_values(\"importance\")\n\nimportance.hvplot.barh(x=\"feature\", y=\"importance\", title=\"Random forest feature importance\")"}, {"n": 15, "stage": "Model", "title": "Benchmark", "desc": "Compares with the Census Low Response Score.", "code": "lrs_r = model_data[\"CRRALL\"].corr(model_data[\"Low_Response_Score\"])\nprint(\"Census Low Response Score vs. actual 2020 self-response:\", round(lrs_r, 2))"}, {"n": 16, "stage": "Project", "title": "Carry conditions to 2030", "desc": "Extends each tract's recent trend, income in 2019 dollars.", "code": "acs_base = get_acs(BASE_ACS)\nacs_latest = get_acs(LATEST_ACS)\n\n# Put income in 2019 dollars so it matches the training data (CPI-U annual averages)\nacs_base[\"median_income\"] = acs_base[\"median_income\"] * 255.657 / 258.811     # 2020 -> 2019\nacs_latest[\"median_income\"] = acs_latest[\"median_income\"] * 255.657 / 313.689  # 2024 -> 2019\n\nboth = acs_base.merge(acs_latest, on=\"GEOID\", suffixes=(\"_base\", \"_latest\"))\n\n# The 5-year releases are centered on 2018 and 2022, so 2030 is 8 years past 2022\nyears_between = (LATEST_ACS - 2) - (BASE_ACS - 2)\nyears_ahead = 2030 - (LATEST_ACS - 2)\n\nproj = pd.DataFrame()\nproj[\"GEOID\"] = both[\"GEOID\"]\nproj[\"pop\"] = both[\"pop_latest\"]\nfor col in feature_cols + [\"pct_noncitizen\"]:\n    change_per_year = (both[col + \"_latest\"] - both[col + \"_base\"]) / years_between\n    proj[col] = both[col + \"_latest\"] + change_per_year * years_ahead\n\n# keep percentages between 0 and 100, income above zero\nfor col in feature_cols + [\"pct_noncitizen\"]:\n    if col.startswith(\"pct_\"):\n        proj[col] = proj[col].clip(0, 100)\nproj[\"median_income\"] = proj[\"median_income\"].clip(lower=5000)\n\nproj = proj.loc[proj[\"pop\"] >= 100].dropna(subset=feature_cols)\nprint(\"Tracts projected to 2030:\", len(proj))"}, {"n": 17, "stage": "Project", "title": "Predict and flag", "desc": "2030 predictions, the low-response line, the scenario and immigrant-community priority.", "code": "if scores.loc[1, \"test_r2\"] > scores.loc[0, \"test_r2\"]:\n    best_name = \"Random forest\"\n    best = forest_pipe\nelse:\n    best_name = \"Linear regression\"\n    best = linear_pipe\nbest.fit(model_data[feature_cols].values, model_data[\"CRRALL\"].values)\nprint(\"Projecting with:\", best_name)\n\nproj[\"pred_2030\"] = best.predict(proj[feature_cols].values)\n\n\nLOW_THRESHOLD = round(model_data[\"CRRALL\"].quantile(0.2), 1)\nproj[\"priority\"] = proj[\"pred_2030\"] < LOW_THRESHOLD\n\n\nPENALTY = 8.0\nproj[\"pred_2030_scenario\"] = proj[\"pred_2030\"] - PENALTY * proj[\"pct_noncitizen\"] / 100\nproj[\"priority_scenario\"] = proj[\"pred_2030_scenario\"] < LOW_THRESHOLD\n\n\nFB_CUTOFF = round(model_data[\"pct_foreign_born\"].quantile(0.8), 1)\nproj[\"immigrant_priority\"] = proj[\"priority\"] & (proj[\"pct_foreign_born\"] >= FB_CUTOFF)\n\nproj[\"county\"] = proj[\"GEOID\"].str[2:5]\nproj = proj.merge(counties[[\"county\", \"county_name\"]], on=\"county\")\n\nprint(\"Threshold:\", LOW_THRESHOLD)\nprint(\"Priority tracts:\", proj[\"priority\"].sum())\nprint(\"Priority tracts under the scenario:\", proj[\"priority_scenario\"].sum())\nprint(\"Top foreign-born fifth starts at:\", FB_CUTOFF)\nprint(\"Immigrant-community priority tracts:\", proj[\"immigrant_priority\"].sum())"}, {"n": 18, "stage": "Maps and export", "title": "Interactive maps", "desc": "2020 and 2030 maps with labeled layers.", "code": "import folium\nimport holoviews as hv\n\n# Stop early with a clear message if Cell 18 hasn't been run\nif \"pred_2030\" not in proj.columns:\n    raise ValueError(\"Run Cell 17 and then Cell 18 first, then rerun this cell.\")\n\ngdf30 = tracts20.merge(proj, on=\"GEOID\")\n\n# A plain-language label for tooltips and the scatterplot\ngdf30[\"status\"] = f\"Not priority: predicted at or above {LOW_THRESHOLD}%\"\ngdf30.loc[gdf30[\"priority\"], \"status\"] = f\"Priority: predicted below {LOW_THRESHOLD}% (bottom fifth of 2020 tracts)\"\ngdf30[\"immigrant_status\"] = \"\"\ngdf30.loc[gdf30[\"immigrant_priority\"], \"immigrant_status\"] = f\"Immigrant-community priority (also {FB_CUTOFF}%+ foreign-born)\"\n\n# 2020 map\nmap_2020 = gdf.explore(column=\"CRRALL\", cmap=\"RdBu\", tiles=\"Esri.WorldGrayCanvas\",\n                       tooltip=[\"county_name\", \"CRRALL\", \"pct_foreign_born\"],\n                       legend_kwds={\"caption\": \"2020 Census self-response rate (%): red = fewer households responded, blue = more\"})\nmap_2020.save(\"outputs/map_2020_selfresponse.html\")\n\n# 2030 map: red-to-blue = predicted self-response, light red with dark outline = priority tracts\nmap_2030 = gdf30.explore(column=\"pred_2030\", cmap=\"RdBu\", tiles=\"Esri.WorldGrayCanvas\",\n                         tooltip=[\"county_name\", \"pred_2030\", \"pct_foreign_born\", \"status\"],\n                         legend_kwds={\"caption\": \"Predicted 2030 self-response rate (%): red = fewer households expected to respond, blue = more\"},\n                         name=\"Red to blue: predicted 2030 self-response rate\")\ngdf30.loc[gdf30[\"priority\"]].explore(m=map_2030, color=\"#ff8a8a\",\n                                     tooltip=[\"county_name\", \"pred_2030\", \"pct_foreign_born\", \"status\"],\n                                     style_kwds={\"fillOpacity\": 0.6, \"weight\": 1.5, \"color\": \"#7a0000\"},\n                                     name=f\"Light red, dark outline: priority tracts, predicted below {LOW_THRESHOLD}% (bottom fifth of 2020)\")\ngdf30.loc[gdf30[\"immigrant_priority\"]].explore(m=map_2030, color=\"purple\",\n                                               tooltip=[\"county_name\", \"pred_2030\", \"pct_foreign_born\", \"immigrant_status\"],\n                                               style_kwds={\"fillOpacity\": 0.8, \"weight\": 1},\n                                               name=f\"Purple: immigrant-community priority, also {FB_CUTOFF}%+ foreign-born (top fifth)\",\n                                               show=False)   # off at first: tick it in the layer menu\nfolium.LayerControl(collapsed=False).add_to(map_2030)   # labeled checkboxes, top right\nmap_2030.save(\"outputs/map_2030_predicted.html\")\nmap_2030"}, {"n": 19, "stage": "Maps and export", "title": "2030 scatterplot", "desc": "Priority tracts with the threshold and foreign-born lines.", "code": "scatter_2030 = gdf30.drop(columns=\"geometry\").hvplot.scatter(\n    x=\"pct_foreign_born\",\n    y=\"pred_2030\",\n    by=\"status\",\n    color=[\"lightsteelblue\", \"#ff8a8a\"],\n    alpha=0.5,\n    hover_cols=[\"county_name\"],\n    xlabel=\"Projected foreign-born share, 2030 (%)\",\n    ylabel=\"Predicted 2030 self-response rate (%)\",\n    title=f\"2030 priority tracts: predicted below {LOW_THRESHOLD}%\",\n    width=700,\n    height=450,\n)\nthreshold_line = hv.HLine(LOW_THRESHOLD).opts(color=\"#e05555\", line_dash=\"dashed\")\nfb_line = hv.VLine(FB_CUTOFF).opts(color=\"purple\", line_dash=\"dashed\")\n\n# Light red dots to the right of the purple line = immigrant-community priority tracts\nscatter_2030 = scatter_2030 * threshold_line * fb_line\nhvplot.save(scatter_2030, \"outputs/scatter_2030_priority.html\")\nscatter_2030"}, {"n": 20, "stage": "Maps and export", "title": "Priority lists", "desc": "Priority tracts and counts by county, saved as CSV.", "code": "priority_list = proj.loc[proj[\"priority\"]].sort_values(\"pred_2030\")\npriority_list = priority_list[[\"GEOID\", \"county_name\", \"pop\", \"pct_foreign_born\",\n                               \"pct_noncitizen\", \"pred_2030\", \"pred_2030_scenario\",\n                               \"immigrant_priority\"]].round(1)\npriority_list.to_csv(\"outputs/priority_tracts_2030.csv\", index=False)\n\nimmigrant_list = priority_list.loc[priority_list[\"immigrant_priority\"]]\nimmigrant_list.to_csv(\"outputs/immigrant_priority_tracts_2030.csv\", index=False)\nprint(\"Immigrant-community priority tracts:\", len(immigrant_list))\n\nby_county = proj.groupby(\"county_name\")[[\"priority\", \"immigrant_priority\", \"priority_scenario\"]].sum()\nby_county = by_county.sort_values(\"priority\", ascending=False)\nby_county.head(15)"}, {"n": 21, "stage": "Maps and export", "title": "Export for the website", "desc": "Writes results.json with numbers, tract shapes and county outlines.", "code": "# Tract center points for the website (latitude, longitude, values)\npoints20 = gdf.copy()\npoints20[\"geometry\"] = points20.centroid\npoints20 = points20.to_crs(epsg=4326)\npoints20[\"lat\"] = points20.geometry.y.round(3)\npoints20[\"lon\"] = points20.geometry.x.round(3)\npoints20[\"pct_foreign_born\"] = points20[\"pct_foreign_born\"].round(1)\n\npoints30 = gdf30.to_crs(epsg=3310)\npoints30[\"geometry\"] = points30.centroid\npoints30 = points30.to_crs(epsg=4326)\npoints30[\"lat\"] = points30.geometry.y.round(3)\npoints30[\"lon\"] = points30.geometry.x.round(3)\nfor col in [\"pred_2030\", \"pct_foreign_born\", \"pred_2030_scenario\"]:\n    points30[col] = points30[col].round(1)\npoints30[\"immigrant_flag\"] = points30[\"immigrant_priority\"].astype(int)\n\n\n# Simplified tract outlines for the website map (about 150 m detail keeps the file small)\ndef outlines(frame):\n    shapes = frame.to_crs(epsg=3310).geometry.simplify(150).to_crs(epsg=4326)\n    result = []\n    for geom in shapes:\n        if geom.geom_type == \"Polygon\":\n            parts = [geom]\n        else:\n            parts = list(geom.geoms)\n        # each ring is a flat list: lon1, lat1, lon2, lat2, ...\n        result.append([np.round(np.array(p.exterior.coords), 3).ravel().tolist() for p in parts])\n    return result\n\n\nshapes20 = outlines(gdf)\nshapes30 = outlines(gdf30)\n\n\n# Readable tract names for the website's Explore page, e.g. \"Tract 2014.03\"\ndef tract_label(geoid):\n    number = str(int(geoid[5:9]))\n    suffix = geoid[9:11]\n    if suffix != \"00\":\n        number = number + \".\" + suffix\n    return \"Tract \" + number\n\n\npoints20[\"tract\"] = points20[\"GEOID\"].apply(tract_label)\npoints30[\"tract\"] = points30[\"GEOID\"].apply(tract_label)\n\n# County outlines for the Explore page: merge each county's tracts into one shape\ncounty_shapes = tracts20.copy()\ncounty_shapes[\"county\"] = county_shapes[\"GEOID\"].str[2:5]\ncounty_shapes = county_shapes.merge(counties[[\"county\", \"county_name\"]], on=\"county\")\ncounty_shapes = county_shapes.dissolve(by=\"county_name\")\ncounty_outlines = dict(zip(county_shapes.index, outlines(county_shapes)))\n\nresults = {\n    \"meta\": {\n        \"train_acs\": f\"{TRAIN_ACS - 4}-{TRAIN_ACS}\",\n        \"base_acs\": f\"{BASE_ACS - 4}-{BASE_ACS}\",\n        \"latest_acs\": f\"{LATEST_ACS - 4}-{LATEST_ACS}\",\n        \"penalty_pp\": PENALTY,\n        \"best_model\": best_name,\n    },\n    \"n_tracts\": len(model_data),\n    \"state_mean_2020\": round(model_data[\"CRRALL\"].mean(), 1),\n    \"corr_fb\": round(r, 3),\n    \"quintiles\": [\n        {\"label\": label, \"fb_min\": row[\"fb_min\"], \"fb_max\": row[\"fb_max\"],\n         \"mean\": row[\"CRRALL\"], \"n\": int(row[\"tracts\"])}\n        for label, row in quintiles.iterrows()\n    ],\n    \"ols\": {\n        \"bivariate_coef\": round(simple_coef, 3),\n        \"bivariate_r2\": round(simple_r2, 3),\n        \"controlled_coef\": round(full_coef, 3),\n        \"controlled_r2\": round(full_r2, 3),\n    },\n    \"models\": scores.to_dict(orient=\"records\"),\n    \"importance\": importance.sort_values(\"importance\", ascending=False).round(4).to_dict(orient=\"records\"),\n    \"lrs_corr\": round(lrs_r, 3),\n    \"threshold\": LOW_THRESHOLD,\n    \"n_projected\": len(proj),\n    \"n_priority\": int(proj[\"priority\"].sum()),\n    \"n_priority_scenario\": int(proj[\"priority_scenario\"].sum()),\n    \"pop_priority\": int(proj.loc[proj[\"priority\"], \"pop\"].sum()),\n    \"fb_cutoff\": FB_CUTOFF,\n    \"n_immigrant_priority\": int(proj[\"immigrant_priority\"].sum()),\n    \"pop_immigrant_priority\": int(proj.loc[proj[\"immigrant_priority\"], \"pop\"].sum()),\n    \"counties\": [\n        {\"county\": name, \"n\": int(row[\"priority\"]), \"n_immigrant\": int(row[\"immigrant_priority\"]),\n         \"n_scenario\": int(row[\"priority_scenario\"])}\n        for name, row in by_county.head(12).iterrows()\n    ],\n    \"priority\": priority_list.head(40).to_dict(orient=\"records\"),\n    \"points2020\": points20[[\"lat\", \"lon\", \"CRRALL\", \"pct_foreign_born\"]].values.tolist(),\n    \"points2030\": points30[[\"lat\", \"lon\", \"pred_2030\", \"pct_foreign_born\", \"pred_2030_scenario\", \"immigrant_flag\"]].values.tolist(),\n    \"info2020\": points20[[\"tract\", \"county_name\"]].values.tolist(),\n    \"info2030\": points30[[\"tract\", \"county_name\"]].values.tolist(),\n    \"shapes2020\": shapes20,\n    \"shapes2030\": shapes30,\n    \"county_shapes\": county_outlines,\n}\n\n# json can't save NaN, so replace it with null\ntext = json.dumps(results, default=float).replace(\"NaN\", \"null\")\nwith open(\"outputs/results.json\", \"w\") as f:\n    f.write(text)\nprint(\"Saved outputs/results.json:\", round(len(text) / 1e6, 1), \"MB\")"}];
+const KW=new Set('import from as def return for in if else elif not and or True False None with open print lambda try except raise while break continue class is pass global'.split(' '));
+function hl(src){let out='',i=0;const n=src.length;
+ while(i<n){const ch=src[i];
+  if(ch==='#'){let j=src.indexOf('\n',i);if(j<0)j=n;out+='<span class="c">'+esc(src.slice(i,j))+'</span>';i=j;continue}
+  if(ch==='"'||ch==="'"){const q3=src.substr(i,3)===ch.repeat(3);const q=q3?ch.repeat(3):ch;let j=i+q.length;
+   while(j<n&&src.substr(j,q.length)!==q){if(src[j]==='\\')j++;if(!q3&&src[j]==='\n')break;j++}j=Math.min(n,j+q.length);
+   let k=i;while(k>0&&/[fFrRbB]/.test(src[k-1]))k--;out=out.slice(0,out.length-(i-k));out+='<span class="s">'+esc(src.slice(k,j))+'</span>';i=j;continue}
+  if(/[0-9]/.test(ch)&&!/[A-Za-z_0-9]/.test(src[i-1]||'')){let j=i;while(j<n&&/[0-9._eE]/.test(src[j]))j++;out+='<span class="n">'+esc(src.slice(i,j))+'</span>';i=j;continue}
+  if(/[A-Za-z_]/.test(ch)){let j=i;while(j<n&&/[A-Za-z_0-9]/.test(src[j]))j++;const w=src.slice(i,j);
+   out+=KW.has(w)?'<span class="k">'+w+'</span>':(src[j]==='('?'<span class="f">'+w+'</span>':w);i=j;continue}
+  out+=esc(ch);i++}
+ return out}
+function buildCode(){if($('#cells').dataset.done)return;const stages=[...new Set(CODE.map(c=>c.stage))];
+ $('#cstages').innerHTML=stages.map((st,i)=>`<a href="#code" data-st="cs${i}">${esc(st)}</a>`).join('');
+ $('#cells').innerHTML=stages.map((st,i)=>`<h3 class="cstage" id="cs${i}">${esc(st)}</h3>`+CODE.filter(c=>c.stage===st).map(c=>`<div class="cell"><div class="chead"><div><h3><span class="cn">${c.n}</span>${esc(c.title)}</h3><p>${esc(c.desc)}</p></div><button data-copy="${c.n-1}">Copy</button></div><pre class="py"><code>${hl(c.code)}</code></pre></div>`).join('')).join('');
+ $('#cells').dataset.done='1'}
+$('#cstages').addEventListener('click',e=>{const a=e.target.closest('[data-st]');if(!a)return;e.preventDefault();document.getElementById(a.dataset.st).scrollIntoView({behavior:rmo?'auto':'smooth'})});
+$('#cells').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(CODE[+b.dataset.copy].code);b.textContent='Copied'}catch(err){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)});
+
+const ro=new ResizeObserver(()=>{drawMap();drawScatter()});ro.observe($('#map'));ro.observe($('#scatter'));const ro2=new ResizeObserver(()=>drawTour());ro2.observe($('#tmap'));
+route();
+fetch('results.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{load(t,'results.json',false);$('#load').hidden=true}).catch(()=>
+readTxt().then(t=>{if(!t){try{t=localStorage.getItem(KEY)}catch(e){}}if(t)load(t,'saved results',true)}));
+render();
+}
+</script>
+</body>
+</html>
